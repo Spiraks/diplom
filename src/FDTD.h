@@ -1,8 +1,15 @@
 #include <iostream>
 #include <fstream>
-#include <unistd.h>
+#ifdef _WIN32
+    #include <io.h>
+    #include <process.h>
+    #include <windows.h>
+#else
+    #include <unistd.h>
+#endif
 #include <math.h>
 #include <vector>
+#include <numbers>
 
 #define X 0
 #define Y 1
@@ -24,7 +31,8 @@
 // Константы и параметры для моделирования
 const float c = 2.997925010e8;   //Скорость света (м/с)
 const float eps0 = 8.854e-12;    //Вакуумная диэлектрическая проницаемость (Ф/м)
-const float mu0 = 4 * M_PI * 1.0e-7; // Вакуумная магнитная проницаемость (Гн/м)
+const double PI = 3.14159265358979323846;
+const float mu0 = 4 * PI * 1.0e-7; // Вакуумная магнитная проницаемость (Гн/м)
 const float dt = 1.0e-12;            // Временной шаг (с)
 const float dstep = 0.2e-2;
 const float dx = dstep; // Пространственный шаг по x (м)
@@ -36,29 +44,6 @@ const float sigma = 0;  // Коэффициент проводимости дл�
 const float Mur_Tx = c * dt / dx;
 const float Mur_Ty = c * dt / dy;
 const float Mur_Tz = c * dt / dz;
-
-            // printf("[%d][%d][%d]\n",x,y,z);
-#define setBase(x,y,z) ({\
-            Sigm._X[x][y][z]= 0;\
-            Sigm._Y[x][y][z]= 0;\
-            Sigm._Z[x][y][z]= 0;\
-            Mu._X[x][y][z]= 22000;\
-            Mu._Y[x][y][z]= 22000;\
-            Mu._Z[x][y][z]= 22000;\
-            Eps._X[x][y][z]= 4;\
-            Eps._Y[x][y][z]= 4;\
-            Eps._Z[x][y][z]= 4;})
-
-#define setPlot(x,y,z) ({\
-            Sigm._X[x][y][z]= 1000000;\
-            Sigm._Y[x][y][z]= 1000000;\
-            Sigm._Z[x][y][z]= 1000000;\
-            Mu._X[x][y][z]= 1;\
-            Mu._Y[x][y][z]= 1;\
-            Mu._Z[x][y][z]= 1;\
-            Eps._X[x][y][z]= 1;\
-            Eps._Y[x][y][z]= 1;\
-            Eps._Z[x][y][z]= 1;})
 
 struct PMLData {
     float Hyx, Hyz, Hzx, Hzy, Hxy, Hxz;
@@ -185,7 +170,28 @@ private:
     V_PML_3D pmlXNYNZN;
     #endif    
 #endif
-
+    void setBase(int x, int y, int z) {
+        Sigm._X[x][y][z] = 0;
+        Sigm._Y[x][y][z] = 0;
+        Sigm._Z[x][y][z] = 0;
+        Mu._X[x][y][z] = 22000;
+        Mu._Y[x][y][z] = 22000;
+        Mu._Z[x][y][z] = 22000;
+        Eps._X[x][y][z] = 4;
+        Eps._Y[x][y][z] = 4;
+        Eps._Z[x][y][z] = 4;
+    }
+    void setPlot(int x, int y, int z) {
+        Sigm._X[x][y][z] = 1000000;
+        Sigm._Y[x][y][z] = 1000000;
+        Sigm._Z[x][y][z] = 1000000;
+        Mu._X[x][y][z] = 1;
+        Mu._Y[x][y][z] = 1;
+        Mu._Z[x][y][z] = 1;
+        Eps._X[x][y][z] = 1;
+        Eps._Y[x][y][z] = 1;
+        Eps._Z[x][y][z] = 1;
+    }
 public:
 
 

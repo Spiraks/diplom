@@ -1,23 +1,43 @@
-cmake_minimum_required(VERSION 3.0.0)
-project(FDTD VERSION 0.1.0 LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.10)
+project(FDTD)
 
-set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake) 
-# find_package(SFML REQUIRED COMPONENTS graphics window system) 
-# include_directories(${SFML_INCLUDE_DIR})
-# find_package( OpenCV REQUIRED )
-# find_package(OpenMP REQUIRED)
-# include_directories(${OpenMP_INCLUDE_DIRS})
-# Установка флагов компилятора
-# set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fopenmp")
+# Установка стандарта C++
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Добавление флагов для offloading на GPU
-# set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -foffload=nvptx-none")
-# set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-offload")
+# Включение каталогов с заголовочными файлами
+include_directories(${CMAKE_SOURCE_DIR}/src)
 
-add_executable(3D src/3D.cpp src/FDTD.cpp src/Mur.cpp src/PML_H.cpp src/PML_E.cpp src/PML.cpp)
-# src/PML_H.cpp src/PML_E.cpp src/PML.cpp
-# if(OpenMP_CXX_FOUND)
-#     target_link_libraries(3D PUBLIC OpenMP::OpenMP_CXX)
-# endif()
-# add_compile_options(-fcf-protection=none)
-target_compile_options(3D PUBLIC -O2)
+# Или лучше использовать target_include_directories (предпочтительный способ)
+# add_executable(FDTD_3D ...)
+# target_include_directories(FDTD_3D PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# Список исходных файлов
+set(SOURCES
+    src/3D.cpp
+    src/FDTD.cpp
+    src/Mur.cpp
+    src/PML_H.cpp
+    src/PML_E.cpp
+    src/PML.cpp
+)
+
+# Создание исполняемого файла
+add_executable(FDTD_3D ${SOURCES})
+
+# Современный способ указания каталогов с заголовками
+target_include_directories(FDTD_3D PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# Оптимизация для Release сборки
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    target_compile_options(FDTD_3D PRIVATE /O2 /Ob2)
+else()
+    target_compile_options(FDTD_3D PRIVATE /Od /Zi)
+endif()
+
+# Дополнительные настройки для Windows
+if(WIN32)
+    target_compile_options(FDTD_3D PRIVATE /W4)  # Уровень предупреждений
+    target_compile_definitions(FDTD_3D PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()

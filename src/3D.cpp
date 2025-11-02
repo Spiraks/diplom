@@ -2,16 +2,23 @@
 #include <iostream>
 #include <fstream>
 #include <string>
-#include <unistd.h>
+#ifdef _WIN32
+    #include <io.h>
+    #include <process.h>
+    #include <windows.h>
+#else
+    #include <unistd.h>
+#endif
 #include <stdlib.h>
 #include <signal.h>
 #include <chrono>
 #include "FDTD.h"
 
-#define setPoint(x,y,z)({ \
-            grid.J._X[x][y][z]= j;\
-            grid.J._Y[x][y][z]= j;\
-            grid.J._Z[x][y][z]= j;})
+inline void setPoint(FDTD& grid, int x, int y, int z, float j) {
+    grid.J._X[x][y][z] = j;
+    grid.J._Y[x][y][z] = j;
+    grid.J._Z[x][y][z] = j;
+}
 #define setBase(x,y,z) ({\
             grid.Sigm._X[x][y][z]= 0;\
             grid.Sigm._Y[x][y][z]= 0;\
@@ -48,21 +55,19 @@ int main(void)
     FDTD grid(mesh);
 
     float j = -1;
-    int tick = 300; //60
+    int tick = 200; //60
     int step = 5;
     std::string name = ".txt";
     auto start = std::chrono::system_clock::now();
 
     for (size_t i = 0; i < tick; i++)
     {
-
         for(int a = 0; a < 18; a++){
             for(int b = 0; b < 18; b++){
-                setPoint(px1-9+a,py1-9+b,50);
-                setPoint(px1-9+a,py1-9+b,51);
+                setPoint(grid, px1-9+a,py1-9+b,50, j);
+                setPoint(grid, px1-9+a,py1-9+b,51, j);
             }
         }
-        
         grid.update(dt);
     }
     grid.H.saveExToFileZX(path + "mur_Ezx" + name);

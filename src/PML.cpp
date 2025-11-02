@@ -29,27 +29,29 @@ void FDTD::InitPML()
     }
 }
 
-#define setPML(x, y, z, x1, y1, z1, mass) ({ \
-    mass[x][y][z].Hzy = H._Z[x1][y1][z1]/2;\
-    mass[x][y][z].Hxz = H._X[x1][y1][z1]/2;\
-    mass[x][y][z].Hyz = H._Y[x1][y1][z1]/2;\
-    mass[x][y][z].Ezy = E._Z[x1][y1][z1]/2;\
-    mass[x][y][z].Exz = E._X[x1][y1][z1]/2;\
-    mass[x][y][z].Eyz = E._Y[x1][y1][z1]/2;\
-    mass[x][y][z].Hzx = mass[x][y][z].Hzy;\
-    mass[x][y][z].Hxy = mass[x][y][z].Hxz;\
-    mass[x][y][z].Hyx = mass[x][y][z].Hyz;\
-    mass[x][y][z].Ezx = mass[x][y][z].Ezy;\
-    mass[x][y][z].Exy = mass[x][y][z].Exz;\
-    mass[x][y][z].Eyx = mass[x][y][z].Eyz; })
+inline void setPML(int x, int y, int z, int x1, int y1, int z1, V_PML_3D& mass, Field& H, Field& E) {
+    mass[x][y][z].Hzy = H._Z[x1][y1][z1] / 2;
+    mass[x][y][z].Hxz = H._X[x1][y1][z1] / 2;
+    mass[x][y][z].Hyz = H._Y[x1][y1][z1] / 2;
+    mass[x][y][z].Ezy = E._Z[x1][y1][z1] / 2;
+    mass[x][y][z].Exz = E._X[x1][y1][z1] / 2;
+    mass[x][y][z].Eyz = E._Y[x1][y1][z1] / 2;
+    mass[x][y][z].Hzx = mass[x][y][z].Hzy;
+    mass[x][y][z].Hxy = mass[x][y][z].Hxz;
+    mass[x][y][z].Hyx = mass[x][y][z].Hyz;
+    mass[x][y][z].Ezx = mass[x][y][z].Ezy;
+    mass[x][y][z].Exy = mass[x][y][z].Exz;
+    mass[x][y][z].Eyx = mass[x][y][z].Eyz;
+}
 
-#define getPML(x, y, z, x1, y1, z1, mass) ({ \
-    H._Z[x1][y1][z1] = mass[x][y][z].Hzx + mass[x][y][z].Hzy;\
-    H._X[x1][y1][z1] = mass[x][y][z].Hxy + mass[x][y][z].Hxz;\
-    H._Y[x1][y1][z1] = mass[x][y][z].Hyx + mass[x][y][z].Hyz;\
-    E._Z[x1][y1][z1] = mass[x][y][z].Ezx + mass[x][y][z].Ezy;\
-    E._X[x1][y1][z1] = mass[x][y][z].Exy + mass[x][y][z].Exz;\
-    E._Y[x1][y1][z1] = mass[x][y][z].Eyx + mass[x][y][z].Eyz; })
+inline void getPML(int x, int y, int z, int x1, int y1, int z1, V_PML_3D& mass, Field& H, Field& E) {
+    H._Z[x1][y1][z1] = mass[x][y][z].Hzx + mass[x][y][z].Hzy;
+    H._X[x1][y1][z1] = mass[x][y][z].Hxy + mass[x][y][z].Hxz;
+    H._Y[x1][y1][z1] = mass[x][y][z].Hyx + mass[x][y][z].Hyz;
+    E._Z[x1][y1][z1] = mass[x][y][z].Ezx + mass[x][y][z].Ezy;
+    E._X[x1][y1][z1] = mass[x][y][z].Exy + mass[x][y][z].Exz;
+    E._Y[x1][y1][z1] = mass[x][y][z].Eyx + mass[x][y][z].Eyz;
+}
 
 void FDTD::SetBorderValuesPML(){
 
@@ -76,8 +78,8 @@ void FDTD::SetBorderValuesPML(){
     {
         for (size_t K = s; K <= z; K++)
         {
-            setPML(plmLayerN1, J, K, s, J, K,pmlX);
-            setPML(plmLayerN1, J, K, x, J, K,pmlXN);
+            setPML(plmLayerN1, J, K, s, J, K,pmlX, H, E);
+            setPML(plmLayerN1, J, K, x, J, K,pmlXN, H, E);
         }
     }
     // ВЕРХНЯЯ И НИЖНЯЯ ПЛОСКОСТИ
@@ -89,8 +91,8 @@ void FDTD::SetBorderValuesPML(){
     {
         for (size_t I = s; I <= x; I++)
         {
-            setPML(I, plmLayerN1, K, I, s, K,pmlY);
-            setPML(I, plmLayerN1, K, I, y, K,pmlYN);
+            setPML(I, plmLayerN1, K, I, s, K,pmlY, H, E);
+            setPML(I, plmLayerN1, K, I, y, K,pmlYN, H, E);
         }
     }
 
@@ -103,8 +105,8 @@ void FDTD::SetBorderValuesPML(){
     {
         for (size_t J = s; J <= y; J++)
         {
-            setPML(I, J, plmLayerN1, I, J, s,pmlZ);
-            setPML(I, J, plmLayerN1, I, J, z,pmlZN);
+            setPML(I, J, plmLayerN1, I, J, s,pmlZ, H, E);
+            setPML(I, J, plmLayerN1, I, J, z,pmlZN, H, E);
         }
     }
     
@@ -114,10 +116,10 @@ void FDTD::SetBorderValuesPML(){
 
     for (size_t K = s; K <= z; K++)
     {
-        setPML(plmLayerN1, plmLayerN1, K, s, s, K,pmlXY);
-        setPML(plmLayerN1, plmLayerN1, K, s, y, K,pmlXYN);
-        setPML(plmLayerN1, plmLayerN1, K, x, s, K,pmlXNY);
-        setPML(plmLayerN1, plmLayerN1, K, x, y, K,pmlXNYN);
+        setPML(plmLayerN1, plmLayerN1, K, s, s, K,pmlXY, H, E);
+        setPML(plmLayerN1, plmLayerN1, K, s, y, K,pmlXYN, H, E);
+        setPML(plmLayerN1, plmLayerN1, K, x, s, K,pmlXNY, H, E);
+        setPML(plmLayerN1, plmLayerN1, K, x, y, K,pmlXNYN, H, E);
     }
     
     // РЕБРА, параллельные оси Y
@@ -125,10 +127,10 @@ void FDTD::SetBorderValuesPML(){
 
     for (size_t J = s; J <= y; J++)
     {
-        setPML(plmLayerN1, J, plmLayerN1, s, J, s,pmlZX);
-        setPML(plmLayerN1, J, plmLayerN1, s, J, z,pmlZNX);
-        setPML(plmLayerN1, J, plmLayerN1, x, J, s, pmlZXN);
-        setPML(plmLayerN1, J, plmLayerN1, x, J, z, pmlZNXN);
+        setPML(plmLayerN1, J, plmLayerN1, s, J, s,pmlZX, H, E);
+        setPML(plmLayerN1, J, plmLayerN1, s, J, z,pmlZNX, H, E);
+        setPML(plmLayerN1, J, plmLayerN1, x, J, s, pmlZXN, H, E);
+        setPML(plmLayerN1, J, plmLayerN1, x, J, z, pmlZNXN, H, E);
     }
 
 
@@ -137,11 +139,10 @@ void FDTD::SetBorderValuesPML(){
     for (size_t I = s; I <= x; I++)
     {
 
-        setPML(I, plmLayerN1, plmLayerN1, I, s, s,pmlZY);
-        setPML(I, plmLayerN1, plmLayerN1, I, s, z,pmlZNY);
-        setPML(I, plmLayerN1, plmLayerN1, I, y, s,pmlZYN);
-        setPML(I, plmLayerN1, plmLayerN1, I, y, z,pmlZNYN);
-
+        setPML(I, plmLayerN1, plmLayerN1, I, s, s,pmlZY, H, E);
+        setPML(I, plmLayerN1, plmLayerN1, I, s, z,pmlZNY, H, E);
+        setPML(I, plmLayerN1, plmLayerN1, I, y, s,pmlZYN, H, E);
+        setPML(I, plmLayerN1, plmLayerN1, I, y, z,pmlZNYN, H, E);
     }
 }
 
@@ -174,8 +175,8 @@ void FDTD::GetBorderValuesPML(){
     {
         for (size_t K = s1; K <= z1; K++)
         {
-            getPML(plmLayerN1, J, K, s, J, K,pmlX);
-            getPML(plmLayerN1, J, K, x, J, K,pmlXN);
+            getPML(plmLayerN1, J, K, s, J, K,pmlX, H, E);
+            getPML(plmLayerN1, J, K, x, J, K,pmlXN, H, E);
         }
     }
     // ВЕРХНЯЯ И НИЖНЯЯ ПЛОСКОСТИ
@@ -186,8 +187,8 @@ void FDTD::GetBorderValuesPML(){
     {
         for (size_t I = s1; I <= x1; I++)
         {
-            getPML(I, plmLayerN1, K, I, s, K,pmlY);
-            getPML(I, plmLayerN1, K, I, y, K,pmlYN);
+            getPML(I, plmLayerN1, K, I, s, K,pmlY, H, E);
+            getPML(I, plmLayerN1, K, I, y, K,pmlYN, H, E);
         }
     }
 
@@ -199,8 +200,8 @@ void FDTD::GetBorderValuesPML(){
     {
         for (size_t J = s1; J <= y1; J++)
         {
-            getPML( I, J, plmLayerN1, I, J, s,pmlZ);
-            getPML( I, J, plmLayerN1, I, J, x,pmlZN);
+            getPML( I, J, plmLayerN1, I, J, s,pmlZ, H, E);
+            getPML( I, J, plmLayerN1, I, J, x,pmlZN, H, E);
         }
     }
 
@@ -209,10 +210,10 @@ void FDTD::GetBorderValuesPML(){
 
     for (size_t K = s1; K <= z1; K++)
     {
-        getPML(plmLayerN1, plmLayerN1, K, s, s, K,pmlXY);
-        getPML(plmLayerN1, plmLayerN1, K, s, y, K,pmlXYN);
-        getPML(plmLayerN1, plmLayerN1, K, x, s, K,pmlXNY);
-        getPML(plmLayerN1, plmLayerN1, K, x, y, K,pmlXNYN);
+        getPML(plmLayerN1, plmLayerN1, K, s, s, K,pmlXY, H, E);
+        getPML(plmLayerN1, plmLayerN1, K, s, y, K,pmlXYN, H, E);
+        getPML(plmLayerN1, plmLayerN1, K, x, s, K,pmlXNY, H, E);
+        getPML(plmLayerN1, plmLayerN1, K, x, y, K,pmlXNYN, H, E);
     }
 
     // РЕБРА, параллельные оси Y
@@ -220,20 +221,20 @@ void FDTD::GetBorderValuesPML(){
 
     for (size_t J = s1; J <= y1; J++)
     {
-        getPML(plmLayerN1, J, plmLayerN1, s, J, s,pmlZX);
-        getPML(plmLayerN1, J, plmLayerN1, s, J, z,pmlZNX);
-        getPML(plmLayerN1, J, plmLayerN1, x, J, s, pmlZXN);
-        getPML(plmLayerN1, J, plmLayerN1, x, J, z, pmlZNXN);
+        getPML(plmLayerN1, J, plmLayerN1, s, J, s,pmlZX, H, E);
+        getPML(plmLayerN1, J, plmLayerN1, s, J, z,pmlZNX, H, E);
+        getPML(plmLayerN1, J, plmLayerN1, x, J, s, pmlZXN, H, E);
+        getPML(plmLayerN1, J, plmLayerN1, x, J, z, pmlZNXN, H, E);
     }
 
     // РЕБРА, параллельные оси X
     // std::cout << "9 РЕБРА, параллельные оси X\n";
     for (size_t I = s1; I <= x1; I++)
     {
-        getPML(I, plmLayerN1, plmLayerN1, I, s, s,pmlZY);
-        getPML(I, plmLayerN1, plmLayerN1, I, s, z,pmlZNY);
-        getPML(I, plmLayerN1, plmLayerN1, I, y, s,pmlZYN);
-        getPML(I, plmLayerN1, plmLayerN1, I, y, z,pmlZNYN);
+        getPML(I, plmLayerN1, plmLayerN1, I, s, s,pmlZY, H, E);
+        getPML(I, plmLayerN1, plmLayerN1, I, s, z,pmlZNY, H, E);
+        getPML(I, plmLayerN1, plmLayerN1, I, y, s,pmlZYN, H, E);
+        getPML(I, plmLayerN1, plmLayerN1, I, y, z,pmlZNYN, H, E);
     }
 }
 #endif

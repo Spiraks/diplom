@@ -38,60 +38,73 @@ void FDTD::PML_H(){
     PML_UpdateHXNYNZN();
 }
 
-#define _HYX(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hyx =_s1 * mass[x][y][z].Hyx + _s2 * \
-    (mass[x + 1][y][z].Ezx + mass[x + 1][y][z].Ezy \
-    - mass[x][y][z].Ezx - mass[x][y][z].Ezy);})
+// Основные макросы для H-полей
+inline void _HYX(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hyx = _s1 * mass[x][y][z].Hyx + _s2 * 
+        (mass[x+1][y][z].Ezx + mass[x+1][y][z].Ezy - 
+         mass[x][y][z].Ezx - mass[x][y][z].Ezy);
+}
 
-#define _HXY(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hxy = _s1 * mass[x][y][z].Hxy + _s2 * \
-    (mass[x][y+1][z].Ezx + mass[x][y+1][z].Ezy \
-    - mass[x][y][z].Ezx - mass[x][y][z].Ezy);})
+inline void _HXY(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hxy = _s1 * mass[x][y][z].Hxy + _s2 * 
+        (mass[x][y+1][z].Ezx + mass[x][y+1][z].Ezy - 
+         mass[x][y][z].Ezx - mass[x][y][z].Ezy);
+}
 
-#define _HXZ(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hxz =_s1 * mass[x][y][z].Hxz + _s2 * \
-    (mass[x][y][z+1].Eyz + mass[x][y][z+1].Eyx \
-    - mass[x][y][z].Eyz - mass[x][y][z].Eyx);})
+inline void _HXZ(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hxz = _s1 * mass[x][y][z].Hxz + _s2 * 
+        (mass[x][y][z+1].Eyz + mass[x][y][z+1].Eyx - 
+         mass[x][y][z].Eyz - mass[x][y][z].Eyx);
+}
 
-#define _HZX(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hzx = _s1 * mass[x][y][z].Hzx + _s2 * \
-    (mass[x + 1][y][z].Eyz + mass[x + 1][y][z].Eyx \
-    - mass[x][y][z].Eyz - mass[x][y][z].Eyx);})
+inline void _HZX(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hzx = _s1 * mass[x][y][z].Hzx + _s2 * 
+        (mass[x+1][y][z].Eyz + mass[x+1][y][z].Eyx - 
+         mass[x][y][z].Eyz - mass[x][y][z].Eyx);
+}
 
-#define _HZY(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hzy = _s1 * mass[x][y][z].Hzy + _s2 * \
-    (mass[x][y+1][z].Exy + mass[x][y+1][z].Exz \
-    - mass[x][y][z].Exy - mass[x][y][z].Exz);})
+inline void _HZY(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hzy = _s1 * mass[x][y][z].Hzy + _s2 * 
+        (mass[x][y+1][z].Exy + mass[x][y+1][z].Exz - 
+         mass[x][y][z].Exy - mass[x][y][z].Exz);
+}
 
-#define _HYZ(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hyz =_s1 * mass[x][y][z].Hyz + _s2 * \
-    (mass[x][y][z+1].Exy + mass[x][y][z+1].Exz \
-    - mass[x][y][z].Exy - mass[x][y][z].Exz);})
+inline void _HYZ(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hyz = _s1 * mass[x][y][z].Hyz + _s2 * 
+        (mass[x][y][z+1].Exy + mass[x][y][z+1].Exz - 
+         mass[x][y][z].Exy - mass[x][y][z].Exz);
+}
 
-//____________________________
-#define _0HYX(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hyx =_s1 * mass[x][y][z].Hyx + _s2 * \
-    (0 - mass[x][y][z].Ezx - mass[x][y][z].Ezy);})
+// Макросы с граничными условиями (0-версии)
+inline void _0HYX(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hyx = _s1 * mass[x][y][z].Hyx + _s2 * 
+        (0 - mass[x][y][z].Ezx - mass[x][y][z].Ezy);
+}
 
-#define _0HXY(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hxy = _s1 * mass[x][y][z].Hxy + _s2 * \
-    (0 - mass[x][y][z].Ezx - mass[x][y][z].Ezy);})
+inline void _0HXY(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hxy = _s1 * mass[x][y][z].Hxy + _s2 * 
+        (0 - mass[x][y][z].Ezx - mass[x][y][z].Ezy);
+}
 
-#define _0HXZ(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hxz =_s1 * mass[x][y][z].Hxz + _s2 * \
-    (0 - mass[x][y][z].Eyz - mass[x][y][z].Eyx);})
+inline void _0HXZ(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hxz = _s1 * mass[x][y][z].Hxz + _s2 * 
+        (0 - mass[x][y][z].Eyz - mass[x][y][z].Eyx);
+}
 
-#define _0HZX(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hzx = _s1 * mass[x][y][z].Hzx + _s2 * \
-    (0 - mass[x][y][z].Eyz - mass[x][y][z].Eyx);})
+inline void _0HZX(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hzx = _s1 * mass[x][y][z].Hzx + _s2 * 
+        (0 - mass[x][y][z].Eyz - mass[x][y][z].Eyx);
+}
 
-#define _0HZY(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hzy = _s1 * mass[x][y][z].Hzy + _s2 * \
-    (0 - mass[x][y][z].Exy - mass[x][y][z].Exz);})
+inline void _0HZY(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hzy = _s1 * mass[x][y][z].Hzy + _s2 * 
+        (0 - mass[x][y][z].Exy - mass[x][y][z].Exz);
+}
 
-#define _0HYZ(mass,x, y, z, _s1, _s2) ({ \
-    mass[x][y][z].Hyz =_s1 * mass[x][y][z].Hyz + _s2 * \
-    (0 - mass[x][y][z].Exy - mass[x][y][z].Exz);})
+inline void _0HYZ(V_PML_3D& mass, size_t x, size_t y, size_t z, float _s1, float _s2) {
+    mass[x][y][z].Hyz = _s1 * mass[x][y][z].Hyz + _s2 * 
+        (0 - mass[x][y][z].Exy - mass[x][y][z].Exz);
+}
 
 
 void FDTD::PML_UpdateHXYZ() {
